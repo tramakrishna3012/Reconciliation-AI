@@ -9,34 +9,59 @@ This project provides an offline-first, local reconciliation agent that:
 - Implements reconciliation decisions: auto-merge, suggest-merge, no-merge.
 - Exposes a FastAPI endpoint at `/reconcile` running on `http://localhost:8000` by default.
 
+[![CI](https://github.com/tramakrishna3012/Reconciliation-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/tramakrishna3012/Reconciliation-AI/actions/workflows/ci.yml)
+
+## Architecture
+
+Each `/reconcile` request normalizes both record sets into canonical text, embeds them with a local MiniLM sentence-transformer, and searches set B with an in-memory FAISS inner-product index (cosine on normalized vectors); the best match per record is scored (optionally by a local LLM) and classified as auto-merge (≥ 0.90), suggest-merge (≥ 0.70) or no-merge.
+
+```mermaid
+flowchart LR
+  A[records_a / records_b] --> N[normalize + canonical text]
+  N --> E[MiniLM embeddings]
+  E --> F[FAISS cosine top-k]
+  F --> S[score: heuristic or local LLM]
+  S --> D{threshold}
+  D -->|>= 0.90| M[auto-merge]
+  D -->|>= 0.70| G[suggest-merge]
+  D -->|else| X[no-merge]
+```
+
+**Highlights:** fully offline after the first model download, no external API keys, deterministic thresholds in `agent_config.yaml`, topic-guarded chat endpoint, pytest suite with a stub encoder so CI runs in seconds.
+
 ## Project Structure
 
 - `data_ingest.py`: CSV/JSON ingest, normalization, and canonical text builder.
 - `embeddings_index.py`: Embeddings generation and FAISS index build/query/save/load.
 - `reconcile_agent.py`: Core reconciliation logic, thresholds, optional LLM scoring.
-- `windsurf_skill.py`: FastAPI app exposing `/reconcile`.
+- `api.py`: FastAPI app exposing `/reconcile`, `/chat` and a small chat UI at `/chatui`.
 - `agent_config.yaml`: Config for models, thresholds, API host/port.
 - `requirements.txt`: Python dependencies.
 
 ## Quickstart
 
-1) Create and activate a Python 3.10+ virtual environment.
+1) Create and activate a Python 3.11+ virtual environment.
 
 ```
 python -m venv .venv
 . .venv/Scripts/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
 ```
 
-2) Install dependencies.
+2) Install dependencies (CPU-only PyTorch keeps the install small).
 
 ```
+pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
 ```
+
+The first run downloads the `all-MiniLM-L6-v2` model (~90 MB) into `.models/`; after that everything runs offline. Or use Docker, which bakes the model into the image: `docker build -t reconcile . && docker run -p 8000:8000 reconcile`.
+
+Run the tests with `pip install pytest httpx && pytest -q`; end-to-end smoke scripts live in `scripts/`.
 
 3) Run the API.
 
 ```
-python windsurf_skill.py
+python api.py
 ```
 
 4) Test with example JSON.

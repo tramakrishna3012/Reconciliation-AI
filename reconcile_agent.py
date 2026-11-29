@@ -124,8 +124,10 @@ class ReconcileAgent:
         self.llm = LocalLLM(self.cfg.llm_backend, self.cfg)
 
     def _build_index(self, texts_b: List[str], ids_b: List[int]) -> None:
-        if not self.index.load():
-            self.index.build(texts_b, ids=ids_b)
+        # Always index the B records of *this* request. Reusing a persisted index built
+        # from earlier data made candidate positions point at the wrong (or missing) rows.
+        self.index.build(texts_b, ids=ids_b)
+        if self.cfg.index_persist_dir:
             self.index.save()
 
     def reconcile(self, df_a, df_b, text_fields: Optional[List[str]] = None, top_k: int = 3) -> Dict[str, Any]:

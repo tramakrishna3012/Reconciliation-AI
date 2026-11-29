@@ -29,7 +29,7 @@ def run_smoke_test() -> int:
     # Start API server as subprocess
     env = os.environ.copy()
     python_exe = sys.executable
-    server = subprocess.Popen([python_exe, "windsurf_skill.py"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    server = subprocess.Popen([python_exe, "api.py"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     try:
         print("[smoke] Waiting for API to become ready (first run may download models)...")
         if not wait_for_ready():

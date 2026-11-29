@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI
@@ -32,6 +33,17 @@ class ChatRequest(BaseModel):
 app = FastAPI(title="Reconciliation Agent", version="0.2.0")
 
 
+@lru_cache(maxsize=1)
+def get_agent() -> ReconcileAgent:
+    """Load the embeddings model and LLM backend once per process, not per request."""
+    return ReconcileAgent()
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
+
+
 @app.get("/")
 async def root():
     return {"message": "Reconciliation Agent is running. POST /reconcile, POST /chat, UI at /chatui"}
@@ -42,14 +54,14 @@ async def reconcile(req: ReconcileRequest):
     df_a = pd.DataFrame(req.records_a)
     df_b = pd.DataFrame(req.records_b)
 
-    agent = ReconcileAgent()
+    agent = get_agent()
     out = agent.reconcile(df_a, df_b, text_fields=req.text_fields)
     return out
 
 
 @app.post("/chat")
 async def chat(req: ChatRequest):
-    agent = ReconcileAgent()
+    agent = get_agent()
     llm = agent.llm
 
     # Load guard config (with safe defaults)
