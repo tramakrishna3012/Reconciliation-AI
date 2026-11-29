@@ -6,7 +6,6 @@ from typing import List, Tuple, Optional
 
 import numpy as np
 import faiss
-from sentence_transformers import SentenceTransformer
 from loguru import logger
 
 
@@ -22,13 +21,16 @@ class EmbeddingsIndex:
         self.cache_dir = cache_dir
         self.persist_dir = Path(persist_dir) if persist_dir else None
         self.metric = metric
-        self.model: Optional[SentenceTransformer] = None
+        self.model = None  # sentence_transformers.SentenceTransformer, loaded lazily
         self.index: Optional[faiss.Index] = None
         self.vectors: Optional[np.ndarray] = None
         self.ids: List[int] = []
 
     def load_model(self) -> None:
         if self.model is None:
+            # Imported lazily so importing this module (e.g. in tests) doesn't require torch.
+            from sentence_transformers import SentenceTransformer
+
             logger.info(f"Loading embeddings model: {self.model_name}")
             self.model = SentenceTransformer(self.model_name, cache_folder=self.cache_dir)
 

@@ -32,7 +32,7 @@ def post_chat(messages: list[Dict[str, Any]]):
 def run() -> int:
     # Start API server as subprocess
     python_exe = sys.executable
-    server = subprocess.Popen([python_exe, "windsurf_skill.py"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    server = subprocess.Popen([python_exe, "api.py"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     try:
         print("[chat-smoke] Waiting for API to become ready...")
         if not wait_for_ready():
