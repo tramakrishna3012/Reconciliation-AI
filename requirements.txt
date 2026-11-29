@@ -1,18 +1,18 @@
 fastapi==0.165.0
 uvicorn[standard]==0.55.0
 pydantic==2.14.4
-pyyaml==6.0.2
+pyyaml==6.0.4
 pandas==2.2.2
 numpy==1.26.4
 sentence-transformers==5.6.0
-scipy==1.11.4
-faiss-cpu==1.8.0.post1
-scikit-learn==1.5.1
+scipy==1.18.1
+faiss-cpu==1.16.0
+scikit-learn==1.9.1
 # Optional local LLM backends (install manually if needed)
 # llama-cpp-python==0.2.84  # Requires CMake + MSVC build tools on Windows; skip unless using llama.cpp
 # gpt4all==2.7.0
 
 # Utils
-tqdm==4.66.4
-loguru==0.7.2
+tqdm==4.70.1
+loguru==0.8.0
 requests==2.34.2
